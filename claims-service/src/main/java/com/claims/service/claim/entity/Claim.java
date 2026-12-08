@@ -14,7 +14,34 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
-@Table(name = "claims")
+@Table(
+    name = "claims",
+
+    uniqueConstraints = {
+        @UniqueConstraint(
+            name = "uk_claim_policy_idempotency",
+            columnNames = {
+                "policy_id",
+                "idempotency_key"
+            }
+        )
+    },
+
+    indexes = {
+        @Index(
+            name = "idx_claim_policy",
+            columnList = "policy_id"
+        ),
+        @Index(
+            name = "idx_claim_assigned_officer",
+            columnList = "assigned_officer_id"
+        ),
+        @Index(
+            name = "idx_claim_market_status",
+            columnList = "market, status"
+        )
+    }
+)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,10 +53,6 @@ public class Claim {
 
     @Column(nullable = false, unique = true)
     private String claimNumber;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "claimant_id", nullable = false)
-    private User claimant;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "policy_id", nullable = false)
@@ -78,6 +101,12 @@ public class Claim {
     private Instant updatedAt;
 
     private Instant settledAt;
+
+    @Column(
+    name = "idempotency_key",
+    updatable = false
+)
+private UUID idempotencyKey;
 
     @Version
     private Long version;

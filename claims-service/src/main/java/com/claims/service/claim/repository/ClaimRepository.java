@@ -14,6 +14,11 @@ import java.util.UUID;
 public interface ClaimRepository
         extends JpaRepository<Claim, UUID> {
 
+Optional<Claim> findByPolicy_IdAndIdempotencyKey(
+    UUID policyId,
+    UUID idempotencyKey
+);
+
     Optional<Claim> findByClaimNumber(
         String claimNumber
     );
@@ -36,6 +41,36 @@ public interface ClaimRepository
     );
 
     long countByStatus(
+        ClaimStatus status
+    );
+
+    // Market-based claim retrieval
+
+    Page<Claim> findByMarket(
+        String market,
+        Pageable pageable
+    );
+
+    Page<Claim> findByMarketAndStatus(
+        String market,
+        ClaimStatus status,
+        Pageable pageable
+    );
+
+    Page<Claim> findByMarketAndStatusAndAssignedOfficerIsNull(
+        String market,
+        ClaimStatus status,
+        Pageable pageable
+    );
+
+    Page<Claim> findByMarketAndAssignedOfficer_Id(
+        String market,
+        UUID officerId,
+        Pageable pageable
+    );
+
+    long countByMarketAndStatus(
+        String market,
         ClaimStatus status
     );
 }
