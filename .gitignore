@@ -1,0 +1,19 @@
+# Java
+target/
+*.class
+
+# Angular
+node_modules/
+dist/
+.angular/
+
+# Environment
+.env
+.env.local
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+*.log
