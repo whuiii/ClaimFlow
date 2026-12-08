@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: claims-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/claimflow
+    username: ${DB_USERNAME:claimflow}
+    password: ${DB_PASSWORD:claimflow_dev}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+    consumer:
+      group-id: claimflow-notifications
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+server:
+  port: 8080
+  address: 127.0.0.1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+endpoint:
+  health:
+    show-details: never
