@@ -1,0 +1,176 @@
+<main class="login-page">
+
+  <section class="brand-panel">
+
+    <div class="brand">
+
+      <div class="brand-icon">
+        CF
+      </div>
+
+      <span>ClaimFlow</span>
+
+    </div>
+
+    <div class="brand-content">
+
+      <span class="eyebrow">
+        INSURANCE MANAGEMENT PLATFORM
+      </span>
+
+      <h1>
+        Insurance claims.<br>
+        Simplified.
+      </h1>
+
+      <p>
+        Submit, manage and track insurance claims
+        through one integrated platform.
+      </p>
+
+    </div>
+
+    <div class="brand-features">
+
+      <div>✓ Transparent claim tracking</div>
+
+      <div>✓ Efficient claim management</div>
+
+      <div>✓ Multi-market operations</div>
+
+    </div>
+
+  </section>
+
+
+  <section class="form-panel">
+
+    <div class="login-container">
+
+      <span class="eyebrow">
+        CLAIMFLOW WORKSPACE
+      </span>
+
+      <h2>Welcome back</h2>
+
+      <p class="subtitle">
+        Sign in to your ClaimFlow workspace.
+      </p>
+
+      <form
+        [formGroup]="form"
+        (ngSubmit)="submit()">
+
+        <div class="form-group">
+
+          <label for="email">
+            Email address
+          </label>
+
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            placeholder="Enter your email address"
+            autocomplete="username">
+
+          @if (
+            form.controls.email.touched &&
+            form.controls.email.invalid
+          ) {
+
+            <span class="field-error">
+              Please enter a valid email address.
+            </span>
+
+          }
+
+        </div>
+
+
+        <div class="form-group">
+
+          <label for="password">
+            Password
+          </label>
+
+          <div class="password-field">
+
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Enter your password"
+              autocomplete="current-password">
+
+            <button
+              type="button"
+              class="password-toggle"
+              (click)="togglePassword()">
+
+              {{ showPassword() ? 'Hide' : 'Show' }}
+
+            </button>
+
+          </div>
+
+          @if (
+            form.controls.password.touched &&
+            form.controls.password.invalid
+          ) {
+
+            <span class="field-error">
+              Password is required.
+            </span>
+
+          }
+
+        </div>
+
+
+        @if (error()) {
+
+          <div class="error-message" role="alert">
+
+            {{ error() }}
+
+          </div>
+
+        }
+
+
+        <button
+          type="submit"
+          class="login-button"
+          [disabled]="loading()">
+
+          {{ loading() ? 'Signing in...' : 'Sign in' }}
+
+        </button>
+
+      </form>
+
+
+      <div class="demo-note">
+
+        <strong>
+          Local demonstration environment
+        </strong>
+
+        <p>
+          Use your assigned demo account to sign in.
+        </p>
+
+      </div>
+
+      <footer>
+
+        ClaimFlow · Insurance Management Platform
+
+      </footer>
+
+    </div>
+
+  </section>
+
+</main>
