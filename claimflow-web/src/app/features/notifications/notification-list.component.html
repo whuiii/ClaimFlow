@@ -1,0 +1,303 @@
+<section>
+
+  <div class="page-header">
+
+    <div>
+
+      <h1>Notifications</h1>
+
+      <p>
+
+        Stay informed about your insurance claims
+        and recent claim activities.
+
+      </p>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn-secondary"
+      [disabled]="loading() || markingId() !== null"
+      (click)="loadNotifications()">
+
+      ↻ Refresh
+
+    </button>
+
+  </div>
+
+
+  <!-- SUMMARY -->
+
+  <div class="metric-grid">
+
+    <div class="panel metric-card">
+
+      <span>Total notifications</span>
+
+      <strong>
+
+        {{ totalElements() }}
+
+      </strong>
+
+    </div>
+
+    <div class="panel metric-card">
+
+      <span>Unread notifications</span>
+
+      <strong>
+
+        {{ unreadCount() ?? '—' }}
+
+      </strong>
+
+    </div>
+
+  </div>
+
+
+  <!-- ACTION ERROR -->
+
+  @if (actionError()) {
+
+    <app-error-message
+      [message]="actionError()"
+    />
+
+  }
+
+
+  <!-- NOTIFICATION LIST -->
+
+  <div class="panel">
+
+    <div class="section-heading">
+
+      <h2 class="panel-title">
+
+        Recent activity
+
+      </h2>
+
+      <span class="muted">
+
+        All timestamps shown in UTC
+
+      </span>
+
+    </div>
+
+
+    @if (loading()) {
+
+      <app-loading
+        message="Loading your notifications..."
+      />
+
+    } @else if (error()) {
+
+      <app-error-message
+        [message]="error()"
+        [retryable]="true"
+        (retry)="loadNotifications()"
+      />
+
+    } @else if (notifications().length === 0) {
+
+      <div class="empty-state">
+
+        <div class="empty-icon">
+
+          ♧
+
+        </div>
+
+        <h3>No notifications yet</h3>
+
+        <p>
+
+          Updates related to your insurance
+          claims will appear here.
+
+        </p>
+
+      </div>
+
+    } @else {
+
+      <div class="notification-list">
+
+        @for (
+          notification of notifications();
+          track notification.id
+        ) {
+
+          <article
+            class="notification-card"
+            [class.unread]="!notification.read">
+
+            <div class="notification-top">
+
+              <div class="notification-icon">
+
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true">
+
+                  <path
+                    d="M18 8a6 6 0 0 0-12 0
+                       c0 7-3 7-3 9h18
+                       c0-2-3-2-3-9" />
+
+                  <path d="M10 21h4" />
+
+                </svg>
+
+              </div>
+
+              <div class="notification-content">
+
+                <div class="notification-heading">
+
+                  <h3>
+
+                    {{ notification.title }}
+
+                  </h3>
+
+                  @if (!notification.read) {
+
+                    <span class="unread-label">
+
+                      New
+
+                    </span>
+
+                  }
+
+                </div>
+
+                <p class="preserve-text">
+
+                  {{ notification.message }}
+
+                </p>
+
+                <span class="notification-time">
+
+                  {{
+                    notification.createdAt
+                      | date:
+                          'dd MMM yyyy, HH:mm':
+                          '+0000'
+                  }}
+
+                  UTC
+
+                </span>
+
+              </div>
+
+            </div>
+
+
+            <div class="notification-actions">
+
+              @if (!notification.read) {
+
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  [disabled]="markingId() !== null"
+                  (click)="markAsRead(notification)">
+
+                  {{
+                    markingId() === notification.id
+                      ? 'Updating...'
+                      : 'Mark as read'
+                  }}
+
+                </button>
+
+              } @else {
+
+                <span class="read-label">
+
+                  ✓ Read
+
+                </span>
+
+              }
+
+
+              <a
+                class="btn-primary"
+                [routerLink]="claimLink(
+                  notification.claimId
+                )">
+
+                View claim
+
+              </a>
+
+            </div>
+
+          </article>
+
+        }
+
+      </div>
+
+
+      <!-- PAGINATION -->
+
+      <div class="pagination">
+
+        <span class="muted">
+
+          Page {{ page() + 1 }}
+          of {{ totalPages() }}
+
+        </span>
+
+        <div class="button-group">
+
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="page() === 0 || markingId() !== null"
+            (click)="previousPage()">
+
+            Previous
+
+          </button>
+
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="page() + 1 >= totalPages() || markingId() !== null"
+            (click)="nextPage()">
+
+            Next
+
+          </button>
+
+        </div>
+
+      </div>
+
+    }
+
+  </div>
+
+</section>

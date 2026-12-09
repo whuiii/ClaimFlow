@@ -21,6 +21,7 @@ import {
 
 import {
   timer,
+  merge,
   filter,
   switchMap,
   catchError,
@@ -38,6 +39,10 @@ import {
 import {
   Role
 } from '../core/models/claim.models';
+
+import {
+  NotificationStateService
+} from '../core/services/notification-state.service';
 
 
 interface NavigationItem {
@@ -81,6 +86,9 @@ export class ShellComponent {
 
   private readonly destroyRef =
     inject(DestroyRef);
+
+    private readonly notificationState =
+  inject(NotificationStateService);
 
 
   readonly sidebarOpen = signal(false);
@@ -279,7 +287,13 @@ export class ShellComponent {
 
     // Refresh notification count every 30 seconds.
 
-    timer(0, 30000).pipe(
+    merge(
+
+  timer(0, 30000),
+
+  this.notificationState.refresh$
+
+).pipe(
 
       switchMap(() => {
 

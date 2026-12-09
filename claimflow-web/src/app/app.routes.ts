@@ -41,10 +41,6 @@ import {
 } from './layout/shell.component';
 
 import {
-  PlaceholderComponent
-} from './shared/components/placeholder.component';
-
-import {
   ManagerDashboardComponent
 } from './features/manager/manager-dashboard.component';
 
@@ -55,6 +51,10 @@ import {
 import {
   LiabilityComponent
 } from './features/manager/liability.component';
+
+import {
+  NotificationListComponent
+} from './features/notifications/notification-list.component';
 
 export const routes: Routes = [
 
@@ -265,25 +265,22 @@ export const routes: Routes = [
       // ======================================
 
       {
-        path: 'notifications',
+  path: 'notifications',
 
-        component: PlaceholderComponent,
+  component: NotificationListComponent,
 
-        canActivate: [roleGuard],
+  canActivate: [roleGuard],
 
-        data: {
-          roles: [
-            'CLAIMANT',
-            'OFFICER',
-            'MANAGER'
-          ],
+  data: {
+    roles: [
+      'CLAIMANT',
+      'OFFICER',
+      'MANAGER'
+    ],
 
-          title: 'Notifications',
-
-          description:
-            'View updates related to your claims.'
-        }
-      }
+    title: 'Notifications'
+  }
+},
     ]
   },
 
