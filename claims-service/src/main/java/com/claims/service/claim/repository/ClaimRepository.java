@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -66,6 +67,16 @@ Optional<Claim> findByPolicy_IdAndIdempotencyKey(
     Page<Claim> findByMarketAndAssignedOfficer_Id(
         String market,
         UUID officerId,
+        Pageable pageable
+    );
+
+    Page<Claim> findByStatus(
+        ClaimStatus status,
+        Pageable pageable
+    );
+
+    Page<Claim> findByStatusAndAssignedOfficerIsNull(
+        ClaimStatus status,
         Pageable pageable
     );
 

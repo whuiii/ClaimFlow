@@ -12,7 +12,6 @@ public record CreateClaimRequest(
     UUID policyId,
 
     @NotNull
-    @PastOrPresent
     LocalDate incidentDate,
 
     @NotBlank

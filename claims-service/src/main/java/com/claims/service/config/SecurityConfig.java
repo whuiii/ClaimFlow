@@ -15,6 +15,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
+import jakarta.servlet.DispatcherType;
+
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
@@ -45,6 +47,10 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
+
+            .dispatcherTypeMatchers(
+                DispatcherType.ERROR
+            ).permitAll()
 
                 .requestMatchers(
                     "/actuator/health",

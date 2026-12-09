@@ -8,17 +8,26 @@ import com.claims.service.claim.entity.*;
 import com.claims.service.claim.repository.ClaimRepository;
 import com.claims.service.claim.repository.ClaimHistoryRepository;
 
+
 import com.claims.service.policy.Policy;
 import com.claims.service.policy.PolicyRepository;
+import com.claims.service.config.MarketTimeZoneService;
+
 import com.claims.service.user.User;
+
+import com.claims.service.event.ClaimEventService;
+import com.claims.service.event.ClaimEventType;
 
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+
 import org.springframework.http.HttpStatus;
+
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -33,125 +42,161 @@ import java.util.UUID;
 public class ClaimService {
 
     private final ClaimRepository claimRepository;
+
     private final ClaimHistoryRepository claimHistoryRepository;
+
     private final PolicyRepository policyRepository;
+
     private final CurrentUserService currentUserService;
+
     private final ClaimAccessService claimAccessService;
 
-    // Submit a new insurance claim
+    private final ClaimEventService claimEventService;
 
-@Transactional
-@PreAuthorize("hasRole('CLAIMANT')")
-public ClaimResponse createClaim(
-        CreateClaimRequest request,
-        UUID idempotencyKey) {
+    private final MarketTimeZoneService marketTimeZoneService;
 
-    User currentUser =
-        currentUserService.getCurrentUser();
 
-    // Lock the selected policy
+    // =============================================
+    // 1. CREATE CLAIM WITH IDEMPOTENCY
+    // =============================================
 
-    Policy policy = policyRepository
-        .findByIdForUpdate(request.policyId())
-        .orElseThrow(() ->
-            new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Policy not found"
-            )
-        );
+    @Transactional
+    @PreAuthorize("hasRole('CLAIMANT')")
+    public ClaimResponse createClaim(
+            CreateClaimRequest request,
+            UUID idempotencyKey) {
 
-    // Validate ownership before returning any claim
+        User currentUser =
+            currentUserService.getCurrentUser();
 
-    if (!policy.getClaimant().getId()
-            .equals(currentUser.getId())) {
+        Policy policy = policyRepository
+            .findByIdForUpdate(request.policyId())
+            .orElseThrow(() ->
+                new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Policy not found"
+                )
+            );
 
-        throw new AccessDeniedException(
-            "You do not own this policy"
-        );
-    }
+        // Validate policy ownership
 
-    // Check for a previously processed request
+        if (!policy.getClaimant().getId()
+                .equals(currentUser.getId())) {
 
-    var existingClaim = claimRepository
-        .findByPolicy_IdAndIdempotencyKey(
-            policy.getId(),
-            idempotencyKey
-        );
-
-    if (existingClaim.isPresent()) {
-
-        Claim existing = existingClaim.get();
-
-        boolean sameRequest =
-            existing.getIncidentDate()
-                .equals(request.incidentDate())
-
-            && existing.getDescription()
-                .equals(request.description().trim())
-
-            && existing.getClaimedAmount()
-                .compareTo(request.claimedAmount()) == 0;
-
-        if (!sameRequest) {
-
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Idempotency key already used with different data"
+            throw new AccessDeniedException(
+                "You do not own this policy"
             );
         }
 
-        return ClaimResponse.from(existing);
+        // Check existing idempotent submission
+
+        var existingClaim = claimRepository
+            .findByPolicy_IdAndIdempotencyKey(
+                policy.getId(),
+                idempotencyKey
+            );
+
+        if (existingClaim.isPresent()) {
+
+            Claim existing = existingClaim.get();
+
+            boolean sameRequest =
+                existing.getIncidentDate()
+                    .equals(request.incidentDate())
+
+                && existing.getDescription()
+                    .equals(request.description().trim())
+
+                && existing.getClaimedAmount()
+                    .compareTo(request.claimedAmount()) == 0;
+
+            if (!sameRequest) {
+
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Idempotency key already used with different data"
+                );
+            }
+
+            // Return existing claim without creating another event
+
+            return ClaimResponse.from(existing);
+        }
+
+        // Validate policy eligibility
+
+        validatePolicy(
+            policy,
+            request.incidentDate()
+        );
+
+        // Calculate initial estimated liability
+
+        BigDecimal estimatedLiability =
+            request.claimedAmount()
+                .min(policy.getCoverageLimit());
+
+        // Create claim
+
+        Claim claim = new Claim();
+
+        claim.setClaimNumber(generateClaimNumber());
+
+        claim.setIdempotencyKey(idempotencyKey);
+
+        claim.setPolicy(policy);
+
+        claim.setClaimType(policy.getPolicyType());
+
+        claim.setMarket(policy.getMarket());
+
+        claim.setCurrency(policy.getCurrency());
+
+        claim.setIncidentDate(request.incidentDate());
+
+        claim.setDescription(
+            request.description().trim()
+        );
+
+        claim.setClaimedAmount(
+            request.claimedAmount()
+        );
+
+        claim.setEstimatedLiability(
+            estimatedLiability
+        );
+
+        claim.setStatus(ClaimStatus.SUBMITTED);
+
+        // Save claim
+
+        Claim savedClaim = claimRepository.save(claim);
+
+        // Record audit history
+
+        recordHistory(
+            savedClaim,
+            currentUser,
+            null,
+            ClaimStatus.SUBMITTED,
+            "Claim submitted successfully"
+        );
+
+        // Phase 7: Save transactional outbox event
+
+        claimEventService.enqueue(
+            savedClaim,
+            ClaimEventType.CLAIM_SUBMITTED,
+            currentUser.getId()
+        );
+
+        return ClaimResponse.from(savedClaim);
     }
 
-    // Validate new claim
 
-    validatePolicy(policy, request.incidentDate());
-
-    BigDecimal estimatedLiability =
-        request.claimedAmount()
-            .min(policy.getCoverageLimit());
-
-    Claim claim = new Claim();
-
-    claim.setClaimNumber(generateClaimNumber());
-
-    claim.setIdempotencyKey(idempotencyKey);
-
-    claim.setPolicy(policy);
-
-    claim.setClaimType(policy.getPolicyType());
-    claim.setMarket(policy.getMarket());
-    claim.setCurrency(policy.getCurrency());
-
-    claim.setIncidentDate(request.incidentDate());
-
-    claim.setDescription(
-        request.description().trim()
-    );
-
-    claim.setClaimedAmount(
-        request.claimedAmount()
-    );
-
-    claim.setEstimatedLiability(
-        estimatedLiability
-    );
-
-    claim.setStatus(ClaimStatus.SUBMITTED);
-
-    Claim savedClaim = claimRepository.save(claim);
-
-    recordHistory(
-        savedClaim,
-        currentUser,
-        null,
-        ClaimStatus.SUBMITTED,
-        "Claim submitted successfully"
-    );
-
-    return ClaimResponse.from(savedClaim);
-}
-    // Retrieve claimant's own claims
+    // =============================================
+    // 2. RETRIEVE CLAIMANT'S OWN CLAIMS
+    // =============================================
 
     @Transactional(readOnly = true)
     @PreAuthorize("hasRole('CLAIMANT')")
@@ -161,17 +206,21 @@ public ClaimResponse createClaim(
         User currentUser =
             currentUserService.getCurrentUser();
 
-        Page<ClaimResponse> claims = claimRepository
-            .findByPolicy_Claimant_Id(
-                currentUser.getId(),
-                pageable
-            )
-            .map(ClaimResponse::from);
+        Page<ClaimResponse> claims =
+            claimRepository
+                .findByPolicy_Claimant_Id(
+                    currentUser.getId(),
+                    pageable
+                )
+                .map(ClaimResponse::from);
 
         return PageResponse.from(claims);
     }
 
-    // Retrieve an authorised claim
+
+    // =============================================
+    // 3. RETRIEVE CLAIM DETAILS
+    // =============================================
 
     @Transactional(readOnly = true)
     @PreAuthorize(
@@ -192,7 +241,10 @@ public ClaimResponse createClaim(
         return ClaimResponse.from(claim);
     }
 
-    // Retrieve claim status history
+
+    // =============================================
+    // 4. RETRIEVE CLAIM AUDIT HISTORY
+    // =============================================
 
     @Transactional(readOnly = true)
     @PreAuthorize(
@@ -218,7 +270,10 @@ public ClaimResponse createClaim(
             .toList();
     }
 
-    // Private helper methods
+
+    // =============================================
+    // PRIVATE HELPER METHODS
+    // =============================================
 
     private Claim findClaim(UUID claimId) {
 
@@ -231,40 +286,48 @@ public ClaimResponse createClaim(
             );
     }
 
+
     private void validatePolicy(
-            Policy policy,
-            LocalDate incidentDate) {
+        Policy policy,
+        LocalDate incidentDate) {
 
-        if (!policy.isActive()) {
+    if (!policy.isActive()) {
 
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Policy is inactive"
-            );
-        }
-
-        if (incidentDate.isBefore(policy.getStartDate())
-                || incidentDate.isAfter(policy.getEndDate())) {
-
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Incident occurred outside the coverage period"
-            );
-        }
-
-        if (incidentDate.isAfter(LocalDate.now())) {
-
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Incident date cannot be in the future"
-            );
-        }
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "Policy is inactive"
+        );
     }
+
+    if (incidentDate.isBefore(policy.getStartDate())
+            || incidentDate.isAfter(policy.getEndDate())) {
+
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "Incident occurred outside the coverage period"
+        );
+    }
+
+    LocalDate marketToday =
+        marketTimeZoneService.today(
+            policy.getMarket()
+        );
+
+    if (incidentDate.isAfter(marketToday)) {
+
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "Incident date cannot be in the future"
+        );
+    }
+}
+
 
     private String generateClaimNumber() {
 
         return "CLM-" + UUID.randomUUID();
     }
+
 
     private void recordHistory(
             Claim claim,
@@ -276,9 +339,13 @@ public ClaimResponse createClaim(
         ClaimHistory history = new ClaimHistory();
 
         history.setClaim(claim);
+
         history.setActor(actor);
+
         history.setPreviousStatus(previousStatus);
+
         history.setNewStatus(newStatus);
+
         history.setRemarks(remarks);
 
         claimHistoryRepository.save(history);
