@@ -44,6 +44,17 @@ import {
   PlaceholderComponent
 } from './shared/components/placeholder.component';
 
+import {
+  ManagerDashboardComponent
+} from './features/manager/manager-dashboard.component';
+
+import {
+  OfficerWorkloadComponent
+} from './features/manager/officer-workload.component';
+
+import {
+  LiabilityComponent
+} from './features/manager/liability.component';
 
 export const routes: Routes = [
 
@@ -180,69 +191,74 @@ export const routes: Routes = [
 },
 
       // ======================================
-      // MANAGER
-      // ======================================
+// MANAGER
+// ======================================
 
-      {
-        path: 'manager/dashboard',
+{
+  path: 'manager/dashboard',
 
-        component: PlaceholderComponent,
+  component: ManagerDashboardComponent,
 
-        canActivate: [roleGuard],
+  canActivate: [roleGuard],
 
-        data: {
-          roles: ['MANAGER'],
-          title: 'Management dashboard',
-          description:
-            'Monitor claim operations across markets.'
-        }
-      },
+  data: {
+    roles: ['MANAGER'],
+    title: 'Management dashboard'
+  }
+},
 
-      {
-        path: 'manager/claims',
+{
+  path: 'manager/claims',
 
-        component: PlaceholderComponent,
+  component: StaffClaimListComponent,
 
-        canActivate: [roleGuard],
+  canActivate: [roleGuard],
 
-        data: {
-          roles: ['MANAGER'],
-          title: 'All claims',
-          description:
-            'View insurance claims across markets.'
-        }
-      },
+  data: {
+    roles: ['MANAGER'],
+    title: 'All claims',
+    mode: 'ALL'
+  }
+},
 
-      {
-        path: 'manager/workload',
+{
+  path: 'manager/claims/:id',
 
-        component: PlaceholderComponent,
+  component: StaffClaimDetailComponent,
 
-        canActivate: [roleGuard],
+  canActivate: [roleGuard],
 
-        data: {
-          roles: ['MANAGER'],
-          title: 'Officer workload',
-          description:
-            'Monitor officer workload and performance.'
-        }
-      },
+  data: {
+    roles: ['MANAGER'],
+    title: 'Claim details'
+  }
+},
 
-      {
-        path: 'manager/liability',
+{
+  path: 'manager/workload',
 
-        component: PlaceholderComponent,
+  component: OfficerWorkloadComponent,
 
-        canActivate: [roleGuard],
+  canActivate: [roleGuard],
 
-        data: {
-          roles: ['MANAGER'],
-          title: 'Outstanding liability',
-          description:
-            'Monitor outstanding financial exposure.'
-        }
-      },
+  data: {
+    roles: ['MANAGER'],
+    title: 'Officer workload'
+  }
+},
 
+{
+  path: 'manager/liability',
+
+  component: LiabilityComponent,
+
+  canActivate: [roleGuard],
+
+  data: {
+    roles: ['MANAGER'],
+    title: 'Outstanding liability'
+  }
+},
 
       // ======================================
       // SHARED NOTIFICATIONS

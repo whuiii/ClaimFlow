@@ -1,0 +1,213 @@
+<section>
+
+  <div class="page-header">
+
+    <div>
+
+      <h1>Officer workload</h1>
+
+      <p>
+
+        Monitor claim assignments, active workload
+        and completed cases.
+
+      </p>
+
+    </div>
+
+    <div class="report-controls">
+
+      <app-market-filter
+        [market]="selectedMarket()"
+        [disabled]="loading()"
+        (marketChange)="setMarket($event)"
+      />
+
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="loading()"
+        (click)="loadWorkload()">
+
+        ↻ Refresh
+
+      </button>
+
+    </div>
+
+  </div>
+
+
+  @if (loading()) {
+
+    <app-loading
+      message="Loading officer workload..."
+    />
+
+  } @else if (error()) {
+
+    <app-error-message
+      [message]="error()"
+      [retryable]="true"
+      (retry)="loadWorkload()"
+    />
+
+  } @else {
+
+    <div class="metric-grid">
+
+      <div class="panel metric-card">
+
+        <span>Total officers</span>
+
+        <strong>{{ totalOfficers() }}</strong>
+
+      </div>
+
+      <div class="panel metric-card">
+
+        <span>Total assigned claims</span>
+
+        <strong>{{ totalAssigned() }}</strong>
+
+      </div>
+
+      <div class="panel metric-card">
+
+        <span>Active assigned claims</span>
+
+        <strong>{{ totalActive() }}</strong>
+
+      </div>
+
+      <div class="panel metric-card">
+
+        <span>Closed assigned claims</span>
+
+        <strong>{{ totalClosed() }}</strong>
+
+      </div>
+
+    </div>
+
+
+    <div class="panel">
+
+      <h2 class="panel-title">
+        Workload by officer
+      </h2>
+
+      @if (officers().length === 0) {
+
+        <div class="empty-state">
+
+          No officers available for the
+          selected market.
+
+        </div>
+
+      } @else {
+
+        <div class="table-container">
+
+          <table class="data-table">
+
+            <thead>
+
+              <tr>
+
+                <th>Officer</th>
+
+                <th>Market</th>
+
+                <th>Total assigned</th>
+
+                <th>Active</th>
+
+                <th>Under review</th>
+
+                <th>Awaiting information</th>
+
+                <th>Awaiting settlement</th>
+
+                <th>Settled</th>
+
+                <th>Rejected</th>
+
+                <th>Closed</th>
+
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              @for (
+                officer of officers();
+                track officer.officerId
+              ) {
+
+                <tr>
+
+                  <td>
+
+                    <strong>
+                      {{ officer.officerName }}
+                    </strong>
+
+                  </td>
+
+                  <td>{{ officer.market }}</td>
+
+                  <td>{{ officer.totalAssigned }}</td>
+
+                  <td>
+
+                    <strong class="active-workload">
+
+                      {{ officer.activeClaims }}
+
+                    </strong>
+
+                  </td>
+
+                  <td>{{ officer.underReview }}</td>
+
+                  <td>{{ officer.awaitingInformation }}</td>
+
+                  <td>{{ officer.awaitingSettlement }}</td>
+
+                  <td>{{ officer.settledClaims }}</td>
+
+                  <td>{{ officer.rejectedClaims }}</td>
+
+                  <td>{{ officer.closedClaims }}</td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+
+    </div>
+
+
+    <div class="report-note">
+
+      Active workload includes claims under review,
+      awaiting claimant information and awaiting settlement.
+
+      Unassigned claims are excluded from individual
+      officer workload.
+
+    </div>
+
+  }
+
+</section>

@@ -683,3 +683,138 @@ a:focus-visible {
     font-size: 22px;
   }
 }
+
+// ============================================
+// MANAGEMENT REPORT CONTROLS
+// ============================================
+
+.report-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+
+  .btn-secondary {
+    min-height: 42px;
+  }
+}
+
+.report-scope {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+  color: #64748b;
+  font-size: 13px;
+
+  strong {
+    color: #142c45;
+  }
+}
+
+.metric-card small {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+// ============================================
+// WORKLOAD REPORT
+// ============================================
+
+.workload-row {
+  margin-bottom: 22px;
+  color: #334155;
+  font-size: 14px;
+}
+
+.market-text {
+  display: block;
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.active-workload {
+  color: #1e4e79;
+  font-size: 15px;
+}
+
+.report-note {
+  padding: 16px 20px;
+  margin: 20px 0;
+  border: 1px solid #dbeafe;
+  background: #eff6ff;
+  color: #1e4e79;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+// ============================================
+// LIABILITY REPORT
+// ============================================
+
+.report-liability-card {
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.market-tag-report {
+  padding: 6px 10px;
+  background: #eaf1f8;
+  border-radius: 6px;
+  color: #1e4e79;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.liability-track {
+  display: flex;
+  height: 14px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #e2e8f0;
+  margin: 20px 0;
+}
+
+.estimated-fill {
+  height: 100%;
+  background: #3978b5;
+}
+
+.approved-fill {
+  height: 100%;
+  background: #439585;
+}
+
+.legend-estimated,
+.legend-approved {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 7px;
+}
+
+.legend-estimated {
+  background: #3978b5;
+}
+
+.legend-approved {
+  background: #439585;
+}
+
+@media (max-width: 600px) {
+
+  .report-controls {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .report-controls app-market-filter {
+    flex: 1;
+  }
+}

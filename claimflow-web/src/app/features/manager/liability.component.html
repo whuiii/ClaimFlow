@@ -1,0 +1,379 @@
+<section>
+
+  <div class="page-header">
+
+    <div>
+
+      <h1>Outstanding liability</h1>
+
+      <p>
+
+        Monitor estimated and approved unpaid
+        claim exposure by market and currency.
+
+      </p>
+
+    </div>
+
+    <div class="report-controls">
+
+      <app-market-filter
+        [market]="selectedMarket()"
+        [disabled]="loading()"
+        (marketChange)="setMarket($event)"
+      />
+
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="loading()"
+        (click)="loadLiability()">
+
+        ↻ Refresh
+
+      </button>
+
+    </div>
+
+  </div>
+
+
+  @if (loading()) {
+
+    <app-loading
+      message="Loading financial liability..."
+    />
+
+  } @else if (error()) {
+
+    <app-error-message
+      [message]="error()"
+      [retryable]="true"
+      (retry)="loadLiability()"
+    />
+
+  } @else {
+
+    <div class="report-note">
+
+      Outstanding liabilities are grouped by market
+      and currency. Amounts in different currencies
+      are not combined into a single total.
+
+    </div>
+
+
+    <div class="dashboard-grid">
+
+      @for (
+        item of liabilities();
+        track item.market + item.currency
+      ) {
+
+        <div class="panel">
+
+          <div class="section-heading">
+
+            <div>
+
+              <h2 class="panel-title">
+
+                {{
+                  item.market === 'MY'
+                    ? 'Malaysia'
+                    : item.market === 'SG'
+                      ? 'Singapore'
+                      : item.market
+                }}
+
+              </h2>
+
+              <span class="muted">
+
+                Currency: {{ item.currency }}
+
+              </span>
+
+            </div>
+
+            <span class="market-tag-report">
+
+              {{ item.market }}
+
+            </span>
+
+          </div>
+
+
+          <span class="muted">
+
+            Total outstanding liability
+
+          </span>
+
+          <h2 class="liability-total">
+
+            {{
+              item.totalOutstanding
+                | currency:
+                    item.currency:
+                    'code':
+                    '1.2-2'
+            }}
+
+          </h2>
+
+
+          <div class="liability-track">
+
+            <div
+              class="estimated-fill"
+              [style.width.%]="estimatedPercentage(item)">
+            </div>
+
+            <div
+              class="approved-fill"
+              [style.width.%]="approvedPercentage(item)">
+            </div>
+
+          </div>
+
+
+          <div class="value-row">
+
+            <span>
+
+              <i class="legend-estimated"></i>
+
+              Estimated outstanding
+
+            </span>
+
+            <strong>
+
+              {{
+                item.estimatedOutstanding
+                  | currency:
+                      item.currency:
+                      'code':
+                      '1.2-2'
+              }}
+
+            </strong>
+
+          </div>
+
+
+          <div class="value-row">
+
+            <span>
+
+              <i class="legend-approved"></i>
+
+              Approved unpaid
+
+            </span>
+
+            <strong>
+
+              {{
+                item.approvedOutstanding
+                  | currency:
+                      item.currency:
+                      'code':
+                      '1.2-2'
+              }}
+
+            </strong>
+
+          </div>
+
+
+          <div class="value-row">
+
+            <span>Outstanding claims</span>
+
+            <strong>{{ item.outstandingClaims }}</strong>
+
+          </div>
+
+        </div>
+
+      } @empty {
+
+        <div class="panel empty-state">
+
+          No liability records available
+          for the selected market.
+
+        </div>
+
+      }
+
+    </div>
+
+
+    <div class="panel detail-panel">
+
+      <h2 class="panel-title">
+
+        Detailed liability report
+
+      </h2>
+
+      <div class="table-container">
+
+        <table class="data-table">
+
+          <thead>
+
+            <tr>
+
+              <th>Market</th>
+
+              <th>Currency</th>
+
+              <th>Outstanding claims</th>
+
+              <th>Estimated outstanding</th>
+
+              <th>Approved outstanding</th>
+
+              <th>Total outstanding</th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (
+              item of liabilities();
+              track item.market + item.currency
+            ) {
+
+              <tr>
+
+                <td>{{ item.market }}</td>
+
+                <td>{{ item.currency }}</td>
+
+                <td>{{ item.outstandingClaims }}</td>
+
+                <td class="amount">
+
+                  {{
+                    item.estimatedOutstanding
+                      | currency:
+                          item.currency:
+                          'code':
+                          '1.2-2'
+                  }}
+
+                </td>
+
+                <td class="amount">
+
+                  {{
+                    item.approvedOutstanding
+                      | currency:
+                          item.currency:
+                          'code':
+                          '1.2-2'
+                  }}
+
+                </td>
+
+                <td class="amount">
+
+                  {{
+                    item.totalOutstanding
+                      | currency:
+                          item.currency:
+                          'code':
+                          '1.2-2'
+                  }}
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+
+                <td colspan="6" class="empty-state">
+
+                  No records available.
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+
+    <div class="panel">
+
+      <h2 class="panel-title">
+
+        Reporting methodology
+
+      </h2>
+
+      <div class="details-grid">
+
+        <div>
+
+          <span>Estimated outstanding</span>
+
+          <p class="preserve-text">
+
+            Estimated liability for submitted,
+            under-review and information-required claims.
+
+          </p>
+
+        </div>
+
+        <div>
+
+          <span>Approved outstanding</span>
+
+          <p class="preserve-text">
+
+            Approved claim amounts that
+            have not yet been settled.
+
+          </p>
+
+        </div>
+
+        <div>
+
+          <span>Closed claims</span>
+
+          <p class="preserve-text">
+
+            Settled and rejected claims do not
+            contribute to outstanding liability.
+
+          </p>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  }
+
+</section>

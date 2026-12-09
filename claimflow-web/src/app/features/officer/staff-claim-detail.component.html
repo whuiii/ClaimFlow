@@ -4,14 +4,25 @@
 
     <div>
 
-      <h1>Claim assessment</h1>
+      <h1>
+
+  {{
+    isOfficer()
+      ? 'Claim assessment'
+      : 'Claim details'
+  }}
+
+</h1>
 
       <p>
 
-        Review insurance claim information
-        and its current lifecycle status.
+  {{
+    isOfficer()
+      ? 'Review insurance claim information and manage its lifecycle.'
+      : 'Review insurance claim information, financial details and history.'
+  }}
 
-      </p>
+</p>
 
     </div>
 

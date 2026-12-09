@@ -1,0 +1,417 @@
+<section>
+
+  <div class="page-header">
+
+    <div>
+
+      <h1>Management dashboard</h1>
+
+      <p>
+        Monitor insurance claims, officer workload
+        and financial exposure across markets.
+      </p>
+
+    </div>
+
+    <div class="report-controls">
+
+      <app-market-filter
+        [market]="selectedMarket()"
+        [disabled]="loading()"
+        (marketChange)="setMarket($event)"
+      />
+
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="loading()"
+        (click)="loadDashboard()">
+
+        ↻ Refresh
+
+      </button>
+
+    </div>
+
+  </div>
+
+
+  @if (loading()) {
+
+    <app-loading
+      message="Loading management dashboard..."
+    />
+
+  } @else if (error()) {
+
+    <app-error-message
+      [message]="error()"
+      [retryable]="true"
+      (retry)="loadDashboard()"
+    />
+
+  } @else if (summary(); as data) {
+
+    <!-- REPORTING SCOPE -->
+
+    <div class="report-scope">
+
+      Reporting scope:
+
+      <strong>
+
+        {{
+          selectedMarket() === 'MY'
+            ? 'Malaysia'
+            : selectedMarket() === 'SG'
+              ? 'Singapore'
+              : 'All markets'
+        }}
+
+      </strong>
+
+      <span>· Lifetime claim records</span>
+
+    </div>
+
+
+    <!-- SUMMARY METRICS -->
+
+    <div class="metric-grid">
+
+      <div class="panel metric-card">
+
+        <span>Total claims</span>
+
+        <strong>{{ data.totalClaims }}</strong>
+
+      </div>
+
+      <div class="panel metric-card">
+
+        <span>Open claims</span>
+
+        <strong>{{ data.openClaims }}</strong>
+
+      </div>
+
+      <div class="panel metric-card">
+
+        <span>Closed claims</span>
+
+        <strong>{{ data.closedClaims }}</strong>
+
+      </div>
+
+      <div class="panel metric-card">
+
+        <span>Unassigned claims</span>
+
+        <strong>{{ data.unassignedClaims }}</strong>
+
+      </div>
+
+    </div>
+
+
+    <!-- PERFORMANCE -->
+
+    <div class="metric-grid">
+
+      <div class="panel metric-card">
+
+        <span>Settled claims</span>
+
+        <strong>{{ data.settledClaims }}</strong>
+
+      </div>
+
+      <div class="panel metric-card">
+
+        <span>Rejected claims</span>
+
+        <strong>{{ data.rejectedClaims }}</strong>
+
+      </div>
+
+      <div class="panel metric-card">
+
+        <span>Closed claim rate</span>
+
+        <strong>
+
+          {{ data.closedClaimRate | number:'1.2-2' }}%
+
+        </strong>
+
+      </div>
+
+      <div class="panel metric-card">
+
+        <span>Average settlement time</span>
+
+        <strong>
+
+          @if (data.averageSettlementDays !== null) {
+
+            {{ data.averageSettlementDays | number:'1.2-2' }}
+
+            <small>days</small>
+
+          } @else {
+
+            N/A
+
+          }
+
+        </strong>
+
+      </div>
+
+    </div>
+
+
+    <div class="dashboard-grid">
+
+      <!-- CLAIM STATUS DISTRIBUTION -->
+
+      <div class="panel">
+
+        <h2 class="panel-title">
+          Claim status distribution
+        </h2>
+
+        @for (status of statuses; track status) {
+
+          <div class="distribution-row">
+
+            <div class="distribution-label">
+
+              <app-status-badge [status]="status" />
+
+              <strong>
+
+                {{ data.claimsByStatus[status] ?? 0 }}
+
+              </strong>
+
+            </div>
+
+            <div class="distribution-track">
+
+              <div
+                class="distribution-fill"
+                [style.width.%]="statusPercentage(status)">
+              </div>
+
+            </div>
+
+          </div>
+
+        }
+
+        <a
+          routerLink="/manager/claims"
+          class="btn-secondary">
+
+          View all claims →
+
+        </a>
+
+      </div>
+
+
+      <!-- OFFICER WORKLOAD -->
+
+      <div class="panel">
+
+        <h2 class="panel-title">
+          Active officer workload
+        </h2>
+
+        @for (officer of workload(); track officer.officerId) {
+
+          <div class="workload-row">
+
+            <div class="distribution-label">
+
+              <div>
+
+                <strong>
+                  {{ officer.officerName }}
+                </strong>
+
+                <span class="market-text">
+
+                  {{ officer.market }}
+
+                </span>
+
+              </div>
+
+              <strong>
+                {{ officer.activeClaims }}
+              </strong>
+
+            </div>
+
+            <div class="distribution-track">
+
+              <div
+                class="distribution-fill"
+                [style.width.%]="workloadPercentage(
+                  officer.activeClaims
+                )">
+              </div>
+
+            </div>
+
+          </div>
+
+        } @empty {
+
+          <p class="muted">
+            No officers found for this market.
+          </p>
+
+        }
+
+        <a
+          routerLink="/manager/workload"
+          class="btn-secondary">
+
+          View officer workload →
+
+        </a>
+
+      </div>
+
+    </div>
+
+
+    <!-- FINANCIAL REPORTING -->
+
+    <div class="panel detail-panel">
+
+      <div class="section-heading">
+
+        <div>
+
+          <h2 class="panel-title">
+            Outstanding liability
+          </h2>
+
+          <p class="muted">
+
+            Financial exposure is reported
+            separately by market and currency.
+
+          </p>
+
+        </div>
+
+        <a
+          routerLink="/manager/liability"
+          class="btn-secondary">
+
+          View liability report →
+
+        </a>
+
+      </div>
+
+
+      <div class="dashboard-grid">
+
+        @for (
+          liability of liabilities();
+          track liability.market + liability.currency
+        ) {
+
+          <div class="report-liability-card">
+
+            <span class="muted">
+
+              {{ liability.market }}
+              · {{ liability.currency }}
+
+            </span>
+
+            <h2 class="liability-total">
+
+              {{
+                liability.totalOutstanding
+                  | currency:
+                      liability.currency:
+                      'code':
+                      '1.2-2'
+              }}
+
+            </h2>
+
+            <div class="value-row">
+
+              <span>Estimated outstanding</span>
+
+              <strong>
+
+                {{
+                  liability.estimatedOutstanding
+                    | currency:
+                        liability.currency:
+                        'code':
+                        '1.2-2'
+                }}
+
+              </strong>
+
+            </div>
+
+            <div class="value-row">
+
+              <span>Approved outstanding</span>
+
+              <strong>
+
+                {{
+                  liability.approvedOutstanding
+                    | currency:
+                        liability.currency:
+                        'code':
+                        '1.2-2'
+                }}
+
+              </strong>
+
+            </div>
+
+            <div class="value-row">
+
+              <span>Outstanding claims</span>
+
+              <strong>
+                {{ liability.outstandingClaims }}
+              </strong>
+
+            </div>
+
+          </div>
+
+        } @empty {
+
+          <p class="muted">
+
+            No liability records available
+            for this reporting scope.
+
+          </p>
+
+        }
+
+      </div>
+
+    </div>
+
+  }
+
+</section>
