@@ -62,16 +62,16 @@ public class SecurityConfig {
 
         http
 
-            .csrf(csrf -> csrf
+           .csrf(csrf -> csrf
 
-                .csrfTokenRepository(
-                    CookieCsrfTokenRepository.withHttpOnlyFalse()
-                )
+    .csrfTokenRepository(
+        CookieCsrfTokenRepository.withHttpOnlyFalse()
+    )
 
-                .csrfTokenRequestHandler(
-                    new CsrfTokenRequestAttributeHandler()
-                )
-            )
+    .csrfTokenRequestHandler(
+        csrfTokenRequestHandler()
+    )
+)
 
             .sessionManagement(session -> session
 
@@ -126,4 +126,14 @@ public class SecurityConfig {
 
         return http.build();
     }
+
+    private CsrfTokenRequestAttributeHandler csrfTokenRequestHandler() {
+
+    CsrfTokenRequestAttributeHandler handler =
+        new CsrfTokenRequestAttributeHandler();
+
+    handler.setCsrfRequestAttributeName(null);
+
+    return handler;
+}
 }
