@@ -1,0 +1,391 @@
+<section>
+
+  <div class="page-header">
+
+    <div>
+
+      <h1>Officer dashboard</h1>
+
+      <p>
+        Welcome, {{ auth.currentUser()?.name }}.
+        Monitor claims and manage your workload.
+      </p>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn-secondary"
+      [disabled]="loading()"
+      (click)="loadDashboard()">
+
+      ↻ Refresh
+
+    </button>
+
+  </div>
+
+
+  @if (loading()) {
+
+    <app-loading
+      message="Loading dashboard..."
+    />
+
+  } @else if (error()) {
+
+    <app-error-message
+      [message]="error()"
+      [retryable]="true"
+      (retry)="loadDashboard()"
+    />
+
+  } @else if (summary(); as data) {
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="metric-grid">
+
+      <div class="panel metric-card">
+
+        <span>Total market claims</span>
+
+        <strong>{{ data.totalClaims }}</strong>
+
+      </div>
+
+      <div class="panel metric-card">
+
+        <span>Open claims</span>
+
+        <strong>{{ data.openClaims }}</strong>
+
+      </div>
+
+      <div class="panel metric-card">
+
+        <span>Unassigned claims</span>
+
+        <strong>{{ data.unassignedClaims }}</strong>
+
+      </div>
+
+      <div class="panel metric-card">
+
+        <span>My active claims</span>
+
+        <strong>
+
+          {{ myWorkload()?.activeClaims ?? 0 }}
+
+        </strong>
+
+      </div>
+
+    </div>
+
+
+    <!-- QUICK ACTIONS -->
+
+    <div class="dashboard-grid">
+
+      <a
+        class="panel quick-action"
+        routerLink="/officer/queue">
+
+        <h3>View available claims →</h3>
+
+        <p>Pick up an unassigned insurance claim.</p>
+
+      </a>
+
+      <a
+        class="panel quick-action"
+        routerLink="/officer/assignments">
+
+        <h3>Manage my assignments →</h3>
+
+        <p>Continue reviewing your assigned claims.</p>
+
+      </a>
+
+    </div>
+
+
+    <div class="dashboard-grid">
+
+      <!-- CLAIM DISTRIBUTION -->
+
+      <div class="panel">
+
+        <h2 class="panel-title">
+          Claim status distribution
+        </h2>
+
+        @for (status of statuses; track status) {
+
+          <div class="distribution-row">
+
+            <div class="distribution-label">
+
+              <app-status-badge
+                [status]="status"
+              />
+
+              <strong>
+
+                {{ data.claimsByStatus[status] }}
+
+              </strong>
+
+            </div>
+
+            <div class="distribution-track">
+
+              <div
+                class="distribution-fill"
+                [style.width.%]="statusPercentage(status)">
+              </div>
+
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+
+      <!-- LIABILITY -->
+
+      <div class="panel">
+
+        <h2 class="panel-title">
+          Outstanding liability
+        </h2>
+
+        @for (
+          liability of liabilities();
+          track liability.market + liability.currency
+        ) {
+
+          <div class="liability-card">
+
+            <span class="muted">
+
+              {{ liability.market }}
+              · {{ liability.currency }}
+
+            </span>
+
+            <h2 class="liability-total">
+
+              {{
+                liability.totalOutstanding
+                  | currency:
+                      liability.currency:
+                      'code':
+                      '1.2-2'
+              }}
+
+            </h2>
+
+            <div class="value-row">
+
+              <span>Estimated outstanding</span>
+
+              <strong>
+
+                {{
+                  liability.estimatedOutstanding
+                    | currency:
+                        liability.currency:
+                        'code':
+                        '1.2-2'
+                }}
+
+              </strong>
+
+            </div>
+
+            <div class="value-row">
+
+              <span>Approved outstanding</span>
+
+              <strong>
+
+                {{
+                  liability.approvedOutstanding
+                    | currency:
+                        liability.currency:
+                        'code':
+                        '1.2-2'
+                }}
+
+              </strong>
+
+            </div>
+
+            <div class="value-row">
+
+              <span>Outstanding claims</span>
+
+              <strong>
+
+                {{ liability.outstandingClaims }}
+
+              </strong>
+
+            </div>
+
+          </div>
+
+        } @empty {
+
+          <p class="muted">
+
+            No outstanding liability records.
+
+          </p>
+
+        }
+
+      </div>
+
+    </div>
+
+
+    <!-- PERFORMANCE -->
+
+    <div class="panel detail-panel">
+
+      <h2 class="panel-title">
+        Market performance
+      </h2>
+
+      <div class="details-grid">
+
+        <div>
+
+          <span>Settled claims</span>
+
+          <strong>{{ data.settledClaims }}</strong>
+
+        </div>
+
+        <div>
+
+          <span>Rejected claims</span>
+
+          <strong>{{ data.rejectedClaims }}</strong>
+
+        </div>
+
+        <div>
+
+          <span>Closed claim rate</span>
+
+          <strong>
+
+            {{ data.closedClaimRate | number:'1.2-2' }}%
+
+          </strong>
+
+        </div>
+
+        <div>
+
+          <span>Average settlement time</span>
+
+          <strong>
+
+            @if (data.averageSettlementDays !== null) {
+
+              {{ data.averageSettlementDays | number:'1.2-2' }}
+
+              days
+
+            } @else {
+
+              Not available
+
+            }
+
+          </strong>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- PERSONAL WORKLOAD -->
+
+    @if (myWorkload(); as mine) {
+
+      <div class="panel detail-panel">
+
+        <h2 class="panel-title">
+          My workload
+        </h2>
+
+        <div class="details-grid">
+
+          <div>
+
+            <span>Total assigned</span>
+
+            <strong>{{ mine.totalAssigned }}</strong>
+
+          </div>
+
+          <div>
+
+            <span>Under review</span>
+
+            <strong>{{ mine.underReview }}</strong>
+
+          </div>
+
+          <div>
+
+            <span>Awaiting information</span>
+
+            <strong>{{ mine.awaitingInformation }}</strong>
+
+          </div>
+
+          <div>
+
+            <span>Awaiting settlement</span>
+
+            <strong>{{ mine.awaitingSettlement }}</strong>
+
+          </div>
+
+          <div>
+
+            <span>Settled</span>
+
+            <strong>{{ mine.settledClaims }}</strong>
+
+          </div>
+
+          <div>
+
+            <span>Rejected</span>
+
+            <strong>{{ mine.rejectedClaims }}</strong>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    }
+
+  }
+
+</section>

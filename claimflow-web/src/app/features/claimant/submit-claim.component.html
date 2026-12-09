@@ -1,0 +1,327 @@
+<section>
+
+  <div class="page-header">
+
+    <div>
+
+      <h1>Submit claim</h1>
+
+      <p>
+        Provide the details of your insurance claim.
+      </p>
+
+    </div>
+
+    <a
+      routerLink="/claimant/claims"
+      class="btn-secondary">
+
+      Back to my claims
+
+    </a>
+
+  </div>
+
+
+  @if (loadingPolicies()) {
+
+    <app-loading
+      message="Loading your insurance policies..."
+    />
+
+  } @else if (policyError()) {
+
+    <app-error-message
+      [message]="policyError()"
+      [retryable]="true"
+      (retry)="loadPolicies()"
+    />
+
+  } @else if (policies().length === 0) {
+
+    <div class="panel empty-state">
+
+      <h3>No active policies available</h3>
+
+      <p>
+        An active insurance policy is required
+        to submit a claim.
+      </p>
+
+    </div>
+
+  } @else {
+
+    <form
+      class="panel claim-form"
+      [formGroup]="form"
+      (ngSubmit)="submit()">
+
+
+      <h2 class="panel-title">
+        Policy information
+      </h2>
+
+
+      <div class="form-field">
+
+        <label for="policy">
+          Insurance policy *
+        </label>
+
+        <select
+          id="policy"
+          formControlName="policyId">
+
+          <option value="">
+            Select your insurance policy
+          </option>
+
+          @for (policy of policies(); track policy.id) {
+
+            <option [value]="policy.id">
+
+              {{ policy.policyNumber }}
+              — {{ policy.policyType }}
+
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+
+      @if (selectedPolicy(); as policy) {
+
+        <div class="policy-summary details-grid">
+
+          <div>
+
+            <span>Policy type</span>
+
+            <strong>
+              {{ policy.policyType }}
+            </strong>
+
+          </div>
+
+          <div>
+
+            <span>Coverage limit</span>
+
+            <strong>
+
+              {{
+                policy.coverageLimit
+                  | currency:
+                      policy.currency:
+                      'code':
+                      '1.2-2'
+              }}
+
+            </strong>
+
+          </div>
+
+          <div>
+
+            <span>Market</span>
+
+            <strong>{{ policy.market }}</strong>
+
+          </div>
+
+          <div>
+
+            <span>Currency</span>
+
+            <strong>{{ policy.currency }}</strong>
+
+          </div>
+
+          <div>
+
+            <span>Coverage start</span>
+
+            <strong>{{ policy.startDate }}</strong>
+
+          </div>
+
+          <div>
+
+            <span>Coverage end</span>
+
+            <strong>{{ policy.endDate }}</strong>
+
+          </div>
+
+        </div>
+
+      }
+
+
+      <hr class="section-divider">
+
+
+      <h2 class="panel-title">
+        Incident information
+      </h2>
+
+
+      <div class="form-field">
+
+        <label for="incidentDate">
+          Incident date *
+        </label>
+
+        <input
+          id="incidentDate"
+          type="date"
+          formControlName="incidentDate">
+
+        @if (
+          form.controls.incidentDate.touched &&
+          form.controls.incidentDate.invalid
+        ) {
+
+          <span class="field-error">
+
+            Please enter the incident date.
+
+          </span>
+
+        }
+
+      </div>
+
+
+      <div class="form-field">
+
+        <label for="amount">
+
+          Claimed amount
+          ({{ selectedPolicy()?.currency ?? 'Currency' }}) *
+
+        </label>
+
+        <input
+          id="amount"
+          type="number"
+          formControlName="claimedAmount"
+          min="0.01"
+          step="0.01"
+          placeholder="0.00">
+
+        @if (
+          form.controls.claimedAmount.touched &&
+          form.controls.claimedAmount.invalid
+        ) {
+
+          <span class="field-error">
+
+            Please enter a valid positive amount.
+
+          </span>
+
+        }
+
+      </div>
+
+
+      <div class="form-field">
+
+        <label for="description">
+          Incident description *
+        </label>
+
+        <textarea
+          id="description"
+          formControlName="description"
+          rows="6"
+          maxlength="3000"
+          placeholder="Describe what happened and the damage or loss incurred.">
+        </textarea>
+
+        <span class="field-hint">
+
+          {{ form.controls.description.value.length }}
+          / 3000 characters
+
+        </span>
+
+      </div>
+
+
+      @if (error()) {
+
+        <app-error-message
+          [message]="error()"
+        />
+
+      }
+
+
+      @if (pending() && !submitting()) {
+
+        <div class="information-box">
+
+          <strong>
+            Submission requires confirmation
+          </strong>
+
+          <p>
+            The original submission has been retained.
+            Retrying will reuse the same request identifier
+            and claim information.
+          </p>
+
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="retrySubmission()">
+
+            Retry same submission
+
+          </button>
+
+        </div>
+
+      }
+
+
+      <div class="form-actions">
+
+        @if (!pending()) {
+
+          <a
+            routerLink="/claimant/claims"
+            class="btn-secondary">
+
+            Cancel
+
+          </a>
+
+        }
+
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="submitting() || pending() !== null">
+
+          {{
+            submitting()
+              ? 'Submitting...'
+              : 'Submit claim'
+          }}
+
+        </button>
+
+      </div>
+
+    </form>
+
+  }
+
+</section>

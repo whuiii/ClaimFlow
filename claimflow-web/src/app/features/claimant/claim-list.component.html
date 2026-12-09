@@ -1,0 +1,231 @@
+<section>
+
+  <div class="page-header">
+
+    <div>
+
+      <h1>My claims</h1>
+
+      <p>
+        Track and manage your insurance claims.
+      </p>
+
+    </div>
+
+    <a
+      routerLink="/claimant/submit"
+      class="btn-primary">
+
+      + Submit claim
+
+    </a>
+
+  </div>
+
+
+  <div class="panel summary-panel">
+
+    <div>
+
+      <span class="muted">
+        Total submitted claims
+      </span>
+
+      <div class="summary-value">
+
+        {{ totalElements() }}
+
+      </div>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn-secondary"
+      [disabled]="loading()"
+      (click)="loadClaims()">
+
+      ↻ Refresh
+
+    </button>
+
+  </div>
+
+
+  <div class="panel">
+
+    <h2 class="panel-title">
+      Claim records
+    </h2>
+
+
+    @if (loading()) {
+
+      <app-loading
+        message="Loading your claims..."
+      />
+
+    } @else if (error()) {
+
+      <app-error-message
+        [message]="error()"
+        [retryable]="true"
+        (retry)="loadClaims()"
+      />
+
+    } @else if (claims().length === 0) {
+
+      <div class="empty-state">
+
+        <h3>No claims found</h3>
+
+        <p>
+          You have not submitted any claims yet.
+        </p>
+
+        <a
+          routerLink="/claimant/submit"
+          class="btn-primary">
+
+          Submit your first claim
+
+        </a>
+
+      </div>
+
+    } @else {
+
+      <div class="table-container">
+
+        <table class="data-table">
+
+          <thead>
+
+            <tr>
+
+              <th>Claim number</th>
+
+              <th>Type</th>
+
+              <th>Incident date</th>
+
+              <th>Claimed amount</th>
+
+              <th>Status</th>
+
+              <th>Action</th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (claim of claims(); track claim.id) {
+
+              <tr>
+
+                <td class="claim-number">
+
+                  {{ claim.claimNumber }}
+
+                </td>
+
+                <td>
+
+                  {{ claim.claimType }}
+
+                </td>
+
+                <td>
+
+                  {{ claim.incidentDate }}
+
+                </td>
+
+                <td class="amount">
+
+                  {{
+                    claim.claimedAmount
+                      | currency:
+                          claim.currency:
+                          'code':
+                          '1.2-2'
+                  }}
+
+                </td>
+
+                <td>
+
+                  <app-status-badge
+                    [status]="claim.status"
+                  />
+
+                </td>
+
+                <td>
+
+                  <a
+                    class="btn-secondary"
+                    [routerLink]="[
+                      '/claimant/claims',
+                      claim.id
+                    ]">
+
+                    View
+
+                  </a>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+
+      <div class="pagination">
+
+        <span class="muted">
+
+          Page {{ page() + 1 }}
+          of {{ totalPages() }}
+
+        </span>
+
+        <div class="button-group">
+
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="page() === 0"
+            (click)="previousPage()">
+
+            Previous
+
+          </button>
+
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="page() + 1 >= totalPages()"
+            (click)="nextPage()">
+
+            Next
+
+          </button>
+
+        </div>
+
+      </div>
+
+    }
+
+  </div>
+
+</section>

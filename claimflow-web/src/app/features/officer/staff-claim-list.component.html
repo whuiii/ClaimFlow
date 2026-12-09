@@ -1,0 +1,276 @@
+<section>
+
+  <div class="page-header">
+
+    <div>
+
+      <h1>{{ title() }}</h1>
+
+      <p>{{ description() }}</p>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn-secondary"
+      [disabled]="loading()"
+      (click)="loadClaims()">
+
+      ↻ Refresh
+
+    </button>
+
+  </div>
+
+
+  @if (mode() === 'ALL') {
+
+    <div class="panel filter-panel">
+
+      <div class="form-field">
+
+        <label for="marketFilter">
+          Market
+        </label>
+
+        <select
+          id="marketFilter"
+          [disabled]="loading()"
+          [value]="selectedMarket()"
+          (change)="setMarket($any($event.target).value)">
+
+          <option value="">All markets</option>
+
+          <option value="MY">Malaysia</option>
+
+          <option value="SG">Singapore</option>
+
+        </select>
+
+      </div>
+
+      <div class="form-field">
+
+        <label for="statusFilter">
+          Claim status
+        </label>
+
+        <select
+          id="statusFilter"
+          [disabled]="loading()"
+          [value]="selectedStatus()"
+          (change)="setStatus($any($event.target).value)">
+
+          <option value="">All statuses</option>
+
+          @for (status of statuses; track status) {
+
+            <option [value]="status">
+
+              {{ status }}
+
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+    </div>
+
+  }
+
+
+  <div class="panel summary-panel">
+
+    <div>
+
+      <span class="muted">
+
+        Matching claims
+
+      </span>
+
+      <div class="summary-value">
+
+        {{ totalElements() }}
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <div class="panel">
+
+    <h2 class="panel-title">
+      Claim records
+    </h2>
+
+    @if (loading()) {
+
+      <app-loading
+        message="Loading claims..."
+      />
+
+    } @else if (error()) {
+
+      <app-error-message
+        [message]="error()"
+        [retryable]="true"
+        (retry)="loadClaims()"
+      />
+
+    } @else if (claims().length === 0) {
+
+      <div class="empty-state">
+
+        <h3>No matching claims</h3>
+
+        <p>
+
+          There are currently no claims
+          matching this view.
+
+        </p>
+
+      </div>
+
+    } @else {
+
+      <div class="table-container">
+
+        <table class="data-table">
+
+          <thead>
+
+            <tr>
+
+              <th>Claim number</th>
+
+              <th>Market</th>
+
+              <th>Type</th>
+
+              <th>Claimed amount</th>
+
+              <th>Status</th>
+
+              <th>Assigned officer</th>
+
+              <th>Action</th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (claim of claims(); track claim.id) {
+
+              <tr>
+
+                <td class="claim-number">
+
+                  {{ claim.claimNumber }}
+
+                </td>
+
+                <td>{{ claim.market }}</td>
+
+                <td>{{ claim.claimType }}</td>
+
+                <td class="amount">
+
+                  {{
+                    claim.claimedAmount
+                      | currency:
+                          claim.currency:
+                          'code':
+                          '1.2-2'
+                  }}
+
+                </td>
+
+                <td>
+
+                  <app-status-badge
+                    [status]="claim.status"
+                  />
+
+                </td>
+
+                <td>
+
+                  {{
+                    claim.assignedOfficerName
+                      ?? 'Unassigned'
+                  }}
+
+                </td>
+
+                <td>
+
+                  <a
+                    class="btn-secondary"
+                    [routerLink]="detailLink(claim.id)">
+
+                    View
+
+                  </a>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+
+      <div class="pagination">
+
+        <span class="muted">
+
+          Page {{ page() + 1 }}
+          of {{ totalPages() }}
+
+        </span>
+
+        <div class="button-group">
+
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="page() === 0"
+            (click)="previousPage()">
+
+            Previous
+
+          </button>
+
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="page() + 1 >= totalPages()"
+            (click)="nextPage()">
+
+            Next
+
+          </button>
+
+        </div>
+
+      </div>
+
+    }
+
+  </div>
+
+</section>

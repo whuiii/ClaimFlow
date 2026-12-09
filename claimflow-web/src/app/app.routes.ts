@@ -1,6 +1,30 @@
 import { Routes } from '@angular/router';
 
 import {
+  ClaimListComponent
+} from './features/claimant/claim-list.component';
+
+import {
+  SubmitClaimComponent
+} from './features/claimant/submit-claim.component';
+
+import {
+  ClaimDetailComponent
+} from './features/claimant/claim-detail.component';
+
+import {
+  OfficerDashboardComponent
+} from './features/officer/officer-dashboard.component';
+
+import {
+  StaffClaimListComponent
+} from './features/officer/staff-claim-list.component';
+
+import {
+  StaffClaimDetailComponent
+} from './features/officer/staff-claim-detail.component';
+
+import {
   authGuard
 } from './core/guards/auth.guard';
 
@@ -55,86 +79,105 @@ export const routes: Routes = [
       // CLAIMANT
       // ======================================
 
-      {
-        path: 'claimant/claims',
+{
+  path: 'claimant/claims',
 
-        component: PlaceholderComponent,
+  component: ClaimListComponent,
 
-        canActivate: [roleGuard],
+  canActivate: [roleGuard],
 
-        data: {
-          roles: ['CLAIMANT'],
-          title: 'My claims',
-          description:
-            'Track and manage your insurance claims.'
-        }
-      },
+  data: {
+    roles: ['CLAIMANT'],
+    title: 'My claims'
+  }
+},
 
-      {
-        path: 'claimant/submit',
+{
+  path: 'claimant/submit',
 
-        component: PlaceholderComponent,
+  component: SubmitClaimComponent,
 
-        canActivate: [roleGuard],
+  canActivate: [roleGuard],
 
-        data: {
-          roles: ['CLAIMANT'],
-          title: 'Submit claim',
-          description:
-            'Submit a new insurance claim.'
-        }
-      },
+  data: {
+    roles: ['CLAIMANT'],
+    title: 'Submit claim'
+  }
+},
+
+{
+  path: 'claimant/claims/:id',
+
+  component: ClaimDetailComponent,
+
+  canActivate: [roleGuard],
+
+  data: {
+    roles: ['CLAIMANT'],
+    title: 'Claim details'
+  }
+},
 
 
       // ======================================
       // OFFICER
       // ======================================
 
-      {
-        path: 'officer/dashboard',
 
-        component: PlaceholderComponent,
 
-        canActivate: [roleGuard],
+{
+  path: 'officer/dashboard',
 
-        data: {
-          roles: ['OFFICER'],
-          title: 'Dashboard',
-          description:
-            'Monitor claims within your assigned market.'
-        }
-      },
+  component: OfficerDashboardComponent,
 
-      {
-        path: 'officer/queue',
+  canActivate: [roleGuard],
 
-        component: PlaceholderComponent,
+  data: {
+    roles: ['OFFICER'],
+    title: 'Dashboard'
+  }
+},
 
-        canActivate: [roleGuard],
+{
+  path: 'officer/queue',
 
-        data: {
-          roles: ['OFFICER'],
-          title: 'Claim queue',
-          description:
-            'Review available claims in your market.'
-        }
-      },
+  component: StaffClaimListComponent,
 
-      {
-        path: 'officer/assignments',
+  canActivate: [roleGuard],
 
-        component: PlaceholderComponent,
+  data: {
+    roles: ['OFFICER'],
+    title: 'Claim queue',
+    mode: 'QUEUE'
+  }
+},
 
-        canActivate: [roleGuard],
+{
+  path: 'officer/assignments',
 
-        data: {
-          roles: ['OFFICER'],
-          title: 'My assignments',
-          description:
-            'Manage claims assigned to you.'
-        }
-      },
+  component: StaffClaimListComponent,
 
+  canActivate: [roleGuard],
+
+  data: {
+    roles: ['OFFICER'],
+    title: 'My assignments',
+    mode: 'ASSIGNED'
+  }
+},
+
+{
+  path: 'officer/claims/:id',
+
+  component: StaffClaimDetailComponent,
+
+  canActivate: [roleGuard],
+
+  data: {
+    roles: ['OFFICER'],
+    title: 'Claim assessment'
+  }
+},
 
       // ======================================
       // MANAGER

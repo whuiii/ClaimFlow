@@ -1,0 +1,472 @@
+<section>
+
+  <div class="page-header">
+
+    <div>
+
+      <h1>Claim details</h1>
+
+      <p>
+        View your claim progress and communication.
+      </p>
+
+    </div>
+
+    <div class="button-group">
+
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="loading() || responding()"
+        (click)="loadClaim()">
+
+        ↻ Refresh
+
+      </button>
+
+      <a
+        routerLink="/claimant/claims"
+        class="btn-secondary">
+
+        Back to my claims
+
+      </a>
+
+    </div>
+
+  </div>
+
+
+  @if (success()) {
+
+    <div class="success-message" role="status">
+
+      {{ success() }}
+
+    </div>
+
+  }
+
+
+  @if (actionError()) {
+
+    <app-error-message
+      [message]="actionError()"
+    />
+
+  }
+
+
+  @if (loading()) {
+
+    <app-loading
+      message="Loading claim details..."
+    />
+
+  } @else if (error()) {
+
+    <app-error-message
+      [message]="error()"
+      [retryable]="true"
+      (retry)="loadClaim()"
+    />
+
+  } @else if (claim(); as item) {
+
+    <!-- CLAIM OVERVIEW -->
+
+    <div class="panel detail-panel">
+
+      <div class="section-heading">
+
+        <div>
+
+          <span class="muted">
+            Claim reference
+          </span>
+
+          <h2 class="claim-reference">
+
+            {{ item.claimNumber }}
+
+          </h2>
+
+        </div>
+
+        <app-status-badge
+          [status]="item.status"
+        />
+
+      </div>
+
+
+      <div class="details-grid">
+
+        <div>
+
+          <span>Policy number</span>
+
+          <strong>{{ item.policyNumber }}</strong>
+
+        </div>
+
+        <div>
+
+          <span>Claim type</span>
+
+          <strong>{{ item.claimType }}</strong>
+
+        </div>
+
+        <div>
+
+          <span>Market</span>
+
+          <strong>{{ item.market }}</strong>
+
+        </div>
+
+        <div>
+
+          <span>Incident date</span>
+
+          <strong>{{ item.incidentDate }}</strong>
+
+        </div>
+
+        <div>
+
+          <span>Claimed amount</span>
+
+          <strong>
+
+            {{
+              item.claimedAmount
+                | currency:
+                    item.currency:
+                    'code':
+                    '1.2-2'
+            }}
+
+          </strong>
+
+        </div>
+
+        @if (item.approvedAmount !== null) {
+
+          <div>
+
+            <span>Approved amount</span>
+
+            <strong>
+
+              {{
+                item.approvedAmount
+                  | currency:
+                      item.currency:
+                      'code':
+                      '1.2-2'
+              }}
+
+            </strong>
+
+          </div>
+
+        }
+
+        <div>
+
+          <span>Assigned officer</span>
+
+          <strong>
+
+            {{
+              item.assignedOfficerName
+                ?? 'Not assigned yet'
+            }}
+
+          </strong>
+
+        </div>
+
+        <div>
+
+          <span>Submitted at</span>
+
+          <strong>
+
+            {{
+              item.createdAt
+                | date:
+                    'dd MMM yyyy, HH:mm':
+                    displayTimezone(item.market)
+            }}
+
+          </strong>
+
+        </div>
+
+        @if (item.settledAt) {
+
+          <div>
+
+            <span>Settled at</span>
+
+            <strong>
+
+              {{
+                item.settledAt
+                  | date:
+                      'dd MMM yyyy, HH:mm':
+                      displayTimezone(item.market)
+              }}
+
+            </strong>
+
+          </div>
+
+        }
+
+      </div>
+
+      <hr class="section-divider">
+
+      <h3 class="panel-title">
+        Incident description
+      </h3>
+
+      <p class="preserve-text">
+
+        {{ item.description }}
+
+      </p>
+
+    </div>
+
+
+    <!-- REJECTION REASON -->
+
+    @if (item.status === 'REJECTED') {
+
+      <div class="panel detail-panel">
+
+        <h2 class="panel-title">
+          Claim decision
+        </h2>
+
+        <div class="rejection-box">
+
+          <strong>Claim rejected</strong>
+
+          <p>
+
+            {{
+              item.rejectionReason
+                ?? 'No rejection reason available.'
+            }}
+
+          </p>
+
+        </div>
+
+      </div>
+
+    }
+
+
+    <!-- CLAIM HISTORY -->
+
+    <div class="panel detail-panel">
+
+      <h2 class="panel-title">
+        Claim timeline
+      </h2>
+
+      @if (history().length === 0) {
+
+        <p class="muted">
+          No history records available.
+        </p>
+
+      } @else {
+
+        <div class="timeline">
+
+          @for (event of history(); track event.id) {
+
+            <div class="timeline-item">
+
+              <div class="timeline-dot"></div>
+
+              <div class="timeline-content">
+
+                <app-status-badge
+                  [status]="event.newStatus"
+                />
+
+                <p class="preserve-text">
+
+                  {{ event.remarks }}
+
+                </p>
+
+                <span class="muted">
+
+                  {{ event.actorName }}
+
+                  ·
+
+                  {{
+                    event.createdAt
+                      | date:
+                          'dd MMM yyyy, HH:mm':
+                          displayTimezone(item.market)
+                  }}
+
+                </span>
+
+              </div>
+
+            </div>
+
+          }
+
+        </div>
+
+      }
+
+    </div>
+
+
+    <!-- CLAIM MESSAGES -->
+
+    <div class="panel detail-panel">
+
+      <h2 class="panel-title">
+        Claim communication
+      </h2>
+
+      @if (messages().length === 0) {
+
+        <p class="muted">
+
+          No messages have been exchanged.
+
+        </p>
+
+      } @else {
+
+        <div class="message-list">
+
+          @for (message of messages(); track message.id) {
+
+            <div
+              class="message-card"
+              [class.claimant-message]="
+                message.senderRole === 'CLAIMANT'
+              ">
+
+              <div class="section-heading">
+
+                <strong>
+
+                  {{ message.senderName }}
+
+                </strong>
+
+                <span class="muted">
+
+                  {{ message.senderRole }}
+
+                </span>
+
+              </div>
+
+              <p class="preserve-text">
+
+                {{ message.message }}
+
+              </p>
+
+              <span class="muted">
+
+                {{
+                  message.createdAt
+                    | date:
+                        'dd MMM yyyy, HH:mm':
+                        displayTimezone(item.market)
+                }}
+
+              </span>
+
+            </div>
+
+          }
+
+        </div>
+
+      }
+
+
+      <!-- INFORMATION RESPONSE FORM -->
+
+      @if (item.status === 'INFO_REQUIRED') {
+
+        <div class="information-box">
+
+          <strong>
+            Additional information required
+          </strong>
+
+          <p>
+            Your claims officer requires more information
+            before continuing the assessment.
+          </p>
+
+        </div>
+
+
+        <form
+          [formGroup]="responseForm"
+          (ngSubmit)="respond()">
+
+          <div class="form-field">
+
+            <label for="response">
+
+              Your response
+
+            </label>
+
+            <textarea
+              id="response"
+              formControlName="message"
+              rows="5"
+              maxlength="3000"
+              placeholder="Provide the requested information.">
+            </textarea>
+
+          </div>
+
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="responding() || responseForm.invalid">
+
+            {{
+              responding()
+                ? 'Sending...'
+                : 'Send response'
+            }}
+
+          </button>
+
+        </form>
+
+      }
+
+    </div>
+
+  }
+
+</section>
